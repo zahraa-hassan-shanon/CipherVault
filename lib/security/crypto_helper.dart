@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -6,7 +7,7 @@ class CryptoHelper {
   static final _secureStorage = const FlutterSecureStorage();
   static const String _keyStorageKey = 'aes_encryption_key_v1';
 
-  /// توليد أو استرجاع مفتاح تشفير آمن بطول 256-bit من Android KeyStore
+  /// توليد أو استرجاع مفتاح تشفير آمن بطول 256-bit من التخزين الآمن
   static Future<encrypt.Key> _getOrCreateKey() async {
     String? storedKey = await _secureStorage.read(key: _keyStorageKey);
 
@@ -17,6 +18,12 @@ class CryptoHelper {
     }
 
     return encrypt.Key(base64Decode(storedKey));
+  }
+
+  /// جلب مفتاح التشفير بصيغة Uint8List المخصصة لقاعدة بيانات Hive
+  static Future<Uint8List> getEncryptionKey() async {
+    final encKey = await _getOrCreateKey();
+    return encKey.bytes;
   }
 
   /// دالة لتشفير نصوص الملاحظات
