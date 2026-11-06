@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:local_auth/local_auth.dart';
 import 'security/security_lifecycle_observer.dart';
+import 'screens/add_note_screen.dart'; // استدعاء شاشة إضافة الملاحظات الجديدة
+import 'screens/lock_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // تهيئة Hive للعمل مع فلاتر وتمكين الاستماع للتغييرات الحية
+  await Hive.initFlutter();
+  await Hive.openBox('secure_notes');
+  await Hive.openBox('settings_box');
+
   runApp(const SecureNotesApp());
 }
 
@@ -20,7 +28,7 @@ class SecureNotesApp extends StatelessWidget {
         primarySwatch: Colors.deepPurple,
         useMaterial3: true,
       ),
-      home: const MainScreen(),
+      home: const LockScreen(),
     );
   }
 }
@@ -140,7 +148,6 @@ if (Hive.isBoxOpen('secure_notes')) {
 await Hive.box('secure_notes').clear();
 }
 } catch (_) {}
-
 if (!mounted) return;
 showDialog(
 context: context,
@@ -183,7 +190,12 @@ backgroundColor: _isDecoyMode ? Colors.grey[850] : Colors.deepPurple,
 ),
 body: Stack(
 children: [
-Center(
+// عرض الملاحظات المخزنة بشكل حي وتفاعلي من Hive
+ValueListenableBuilder(
+valueListenable: Hive.box('secure_notes').listenable(),
+builder: (context, Box box, _) {
+if (box.values.isEmpty) {
+return Center(
 child: Padding(
 padding: const EdgeInsets.all(20.0),
 child: Column(
@@ -196,8 +208,10 @@ color: _isDecoyMode ? Colors.grey : Colors.deepPurple,
 ),
 const SizedBox(height: 16),
 Text(
-_isDecoyMode ? 'لا توجد ملاحظات سرية هنا (وضع حماية الأسرار).' : 'مرحباً بك في بيئة الملاحظات المشفرة الفلكية!',
-style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+_isDecoyMode
+? 'لا توجد ملاحظات سرية هنا (وضع حماية الأسرار).'
+: 'مرحباً بك في بيئة الملاحظات المشفرة الفلكية!\nلا توجد ملاحظات محفوظة بعد. اضغط على زر (+) لإضافة أول ملاحظة.',
+style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
 textAlign: TextAlign.center,
 ),
 const SizedBox(height: 30),
@@ -218,11 +232,83 @@ child: const Text('قفل الجلسة يدوياً'),
 ],
 ),
 ),
+);
+}
+
+return Column(
+children: [
+Padding(
+padding: const EdgeInsets.all(12.0),
+child: Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+const Text(
+'الملاحظات المشفرة المخزنة:',
+style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+),
+ElevatedButton(
+onPressed: () {
+setState(() {
+_isLocked = true;
+});
+},
+child: const Text('قفل الجلسة'),
+),
+],
+),
+),
+Expanded(
+child: ListView.builder(
+padding: const EdgeInsets.symmetric(horizontal: 16),
+itemCount: box.length,
+itemBuilder: (context, index) {
+final note = box.getAt(index) as Map;
+return Card(
+elevation: 4,
+margin: const EdgeInsets.only(bottom: 12),
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(12),
+),
+child: ListTile(
+title: Text(
+note['title'] ?? '',
+style: const TextStyle(fontWeight: FontWeight.bold),
+),
+subtitle: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+const SizedBox(height: 4),
+Text(
+note['content'] ?? '',
+maxLines: 2,
+overflow: TextOverflow.ellipsis,
+),
+const SizedBox(height: 4),
+Text(
+note['date']?.toString().substring(0, 16) ?? '',
+style: const TextStyle(fontSize: 11, color: Colors.grey),
+),
+],
+),
+trailing: IconButton(
+icon: const Icon(Icons.delete, color: Colors.redAccent),
+onPressed: () {
+box.deleteAt(index);
+},
+),
+),
+);
+},
+),
+),
+],
+);
+},
 ),
 
+// شاشة القفل الأمني (تظهر فوق المحتوى عند تفعيل القفل)
 if (_isLocked)
 Container(
-// استخدام الطريقة الحديثة لتجنب تحذير withOpacity
 color: Colors.black.withAlpha((0.96 * 255).toInt()),
 padding: const EdgeInsets.all(24.0),
 child: Center(
@@ -241,26 +327,26 @@ Text(
 'المحاولات المتبقية قبل مسح البيانات: ${_maxAllowedAttempts - _failedAttempts}',
 style: const TextStyle(color: Colors.redAccent, fontSize: 14),
 ),
-  const SizedBox(height: 30),
-  TextField(
-    controller: _pinController,
-    obscureText: true,
-    keyboardType: TextInputType.number,
-    style: const TextStyle(color: Colors.white, fontSize: 22, letterSpacing: 8),
-    textAlign: TextAlign.center,
-    decoration: InputDecoration(
-      hintText: 'أدخل الرمز (1234)',
-      hintStyle: const TextStyle(color: Colors.white38, letterSpacing: 0, fontSize: 16),
-      enabledBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: Colors.white54),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: Colors.deepPurpleAccent),
-        borderRadius: BorderRadius.circular(12),
-      ),
+const SizedBox(height: 30),
+TextField(
+controller: _pinController,
+  obscureText: true,
+  keyboardType: TextInputType.number,
+  style: const TextStyle(color: Colors.white, fontSize: 22, letterSpacing: 8),
+  textAlign: TextAlign.center,
+  decoration: InputDecoration(
+    hintText: 'أدخل الرمز (1234)',
+    hintStyle: const TextStyle(color: Colors.white38, letterSpacing: 0, fontSize: 16),
+    enabledBorder: OutlineInputBorder(
+      borderSide: const BorderSide(color: Colors.white54),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderSide: const BorderSide(color: Colors.deepPurpleAccent),
+      borderRadius: BorderRadius.circular(12),
     ),
   ),
+),
   const SizedBox(height: 20),
   Row(
     mainAxisAlignment: MainAxisAlignment.center,
@@ -285,6 +371,20 @@ style: const TextStyle(color: Colors.redAccent, fontSize: 14),
 ),
 ],
 ),
+  // زر إضافة ملاحظة جديدة (يختفي تماماً طالما أن التطبيق مقفل)
+  floatingActionButton: _isLocked
+      ? null
+      : FloatingActionButton(
+    onPressed: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) =>const AddNoteScreen()),
+      );
+    },
+    backgroundColor: _isDecoyMode ? Colors.grey[850] : Colors.deepPurple,
+    tooltip: 'إضافة ملاحظة جديدة',
+    child: const Icon(Icons.add, color: Colors.white),
+  ),
 );
 }
 }

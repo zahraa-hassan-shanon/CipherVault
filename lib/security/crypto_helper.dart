@@ -4,7 +4,7 @@ import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class CryptoHelper {
-  static final _secureStorage = const FlutterSecureStorage();
+  static const _secureStorage =  FlutterSecureStorage();
   static const String _keyStorageKey = 'aes_encryption_key_v1';
 
   /// توليد أو استرجاع مفتاح تشفير آمن بطول 256-bit من التخزين الآمن

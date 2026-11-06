@@ -7,24 +7,27 @@ class InactivityTimer extends StatefulWidget {
   final VoidCallback onTimeout; // الدالة التي ستعمل عند انتهاء الوقت (قفل التطبيق)
 
   const InactivityTimer({
-    Key? key,
+    super.key,
     required this.child,
-    this.timeoutSeconds = 60,
+    this.timeoutSeconds = 10,
     required this.onTimeout,
-  }) : super(key: key);
+  });
 
   @override
-  _InactivityTimerState createState() => _InactivityTimerState();
+  State<InactivityTimer> createState() => _InactivityTimerState();
 }
 
 class _InactivityTimerState extends State<InactivityTimer> {
   Timer? _timer;
 
-  // إعادة ضبط المؤقت عند أي تفاعل للمستخدم
+  // إعادة ضبط المؤقت عند أي تفاعل حقيقي للمستخدم
   void _resetTimer() {
     _timer?.cancel();
     _timer = Timer(Duration(seconds: widget.timeoutSeconds), () {
-      widget.onTimeout();
+      // التأكد من أن الـ Widget لا يزال موجوداً في الشجرة قبل تنفيذ الحدث
+      if (mounted) {
+        widget.onTimeout();
+      }
     });
   }
 
@@ -42,10 +45,10 @@ class _InactivityTimerState extends State<InactivityTimer> {
 
   @override
   Widget build(BuildContext context) {
-    // نستخدم Listener لمراقبة لمسات وحركات المستخدم في الشاشة بالكامل
+    // نستخدم Listener لمراقبة النقر أو اللمس أو إشارات الإدخال دون إهدار للأداء
     return Listener(
-      onPointerDown: (_) => _resetTimer(),
-      onPointerMove: (_) => _resetTimer(),
+      onPointerDown: (_) => _resetTimer(), // عند النقر أو اللمس
+      onPointerSignal: (_) => _resetTimer(), // عند حركة عجلة الماوس أو الإشارات
       child: widget.child,
     );
   }
