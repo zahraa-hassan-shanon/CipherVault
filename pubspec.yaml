@@ -9,7 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_windowmanager: ^0.2.0
+  flutter_localizations:
+    sdk: flutter
+  flutter_windowmanager_plus: ^1.0.1
   cupertino_icons: ^1.0.8
   encrypt: ^5.0.3
   crypto: ^3.0.3

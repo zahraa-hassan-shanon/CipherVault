@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import '../security/crypto_helper.dart';
+import '../security/clipboard_service.dart';
 import 'add_note_screen.dart';
-import '../security/inactivity_timer.dart';
-import 'lock_screen.dart';
 import 'setting_screen.dart';
+import 'app_translations.dart';
 
 class NotesScreen extends StatefulWidget {
   final bool isDecoy;
@@ -15,14 +16,15 @@ class NotesScreen extends StatefulWidget {
 
 class _NotesScreenState extends State<NotesScreen> {
 late Box notesBox;
-String _searchQuery = ''; // متغير لتخزين نص البحث
-bool _isSearching = false; // حالة تفعيل البحث
+String _searchQuery = '';
+bool _isSearching = false;
 final TextEditingController _searchController = TextEditingController();
 
 @override
 void initState() {
 super.initState();
-notesBox = Hive.box('secure_notes');
+final boxName = widget.isDecoy ? 'decoy_notes' : 'secure_notes';
+notesBox = Hive.box(boxName);
 }
 
 @override
@@ -35,17 +37,142 @@ void _deleteNote(int index) {
 notesBox.deleteAt(index);
 }
 
-@override
-Widget build(BuildContext context) {
-return InactivityTimer(
-timeoutSeconds: 45,
-onTimeout: () {
-Navigator.of(context).pushAndRemoveUntil(
-MaterialPageRoute(builder: (context) => const LockScreen()),
-(route) => false,
+// عرض محتوى الملاحظة بالكامل مع زر النسخ الآمن
+void _showNoteDetails(String title, String content) {
+showModalBottomSheet(
+context: context,
+isScrollControlled: true,
+backgroundColor: const Color(0xFF1E1E1E),
+shape: const RoundedRectangleBorder(
+borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+),
+builder: (context) => Padding(
+padding: const EdgeInsets.all(24.0),
+child: Column(
+mainAxisSize: MainAxisSize.min,
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Row(
+mainAxisAlignment: MainAxisAlignment.spaceBetween,
+children: [
+Expanded(
+child: Text(
+title,
+style: const TextStyle(
+color: Colors.tealAccent,
+fontSize: 20,
+fontWeight: FontWeight.bold,
+),
+),
+),
+IconButton(
+icon: const Icon(Icons.close, color: Colors.grey),
+onPressed: () => Navigator.pop(context),
+),
+],
+),
+const Divider(color: Colors.white24),
+const SizedBox(height: 12),
+ConstrainedBox(
+constraints: BoxConstraints(
+maxHeight: MediaQuery.of(context).size.height * 0.5,
+),
+child: SingleChildScrollView(
+child: Text(
+content,
+style: const TextStyle(
+color: Colors.white,
+fontSize: 16,
+height: 1.5,
+),
+),
+),
+),
+const SizedBox(height: 24),
+SizedBox(
+width: double.infinity,
+height: 48,
+child: ElevatedButton.icon(
+onPressed: () async {
+await ClipboardService.copyAndSecure(content);
+if (!context.mounted) return;
+Navigator.pop(context);
+ScaffoldMessenger.of(this.context).showSnackBar(
+SnackBar(
+content: Text(AppTranslations.tr('copied_secure_msg')),
+backgroundColor: Colors.teal,
+),
 );
 },
-child: Scaffold(
+icon: const Icon(Icons.copy_all, color: Colors.black),
+label: Text(
+AppTranslations.tr('copy_secure_btn'),
+style: const TextStyle(
+color: Colors.black,
+fontWeight: FontWeight.bold,
+),
+),
+style: ElevatedButton.styleFrom(
+backgroundColor: Colors.tealAccent,
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(12),
+),
+),
+),
+),
+],
+),
+),
+);
+}
+
+Future<List<Map<String, dynamic>>> _getDecryptedNotes(Box box) async {
+List<Map<String, dynamic>> decryptedList = [];
+final allKeys = box.keys.toList();
+
+for (int i = 0; i < allKeys.length; i++) {
+final key = allKeys[i];
+final noteData = box.get(key);
+String title = AppTranslations.tr('secret_note');
+String content = '';
+
+if (noteData is Map) {
+try {
+title = await CryptoHelper.decryptText(noteData['title'] ?? '');
+} catch (_) {
+title = noteData['title'] ?? AppTranslations.tr('untitled');
+}
+try {
+content = await CryptoHelper.decryptText(noteData['content'] ?? '');
+} catch (_) {
+content = noteData['content'] ?? '';
+}
+} else {
+try {
+content = await CryptoHelper.decryptText(noteData.toString());
+} catch (_) {
+content = noteData.toString();
+}
+}
+
+if (title.isEmpty) title = AppTranslations.tr('untitled');
+
+if (_searchQuery.isEmpty ||
+title.toLowerCase().contains(_searchQuery) ||
+content.toLowerCase().contains(_searchQuery)) {
+decryptedList.add({
+'realIndex': i,
+'title': title,
+'content': content,
+});
+}
+}
+return decryptedList;
+}
+
+@override
+Widget build(BuildContext context) {
+return Scaffold(
 backgroundColor: const Color(0xFF121212),
 appBar: AppBar(
 title: _isSearching
@@ -53,9 +180,9 @@ title: _isSearching
 controller: _searchController,
 autofocus: true,
 style: const TextStyle(color: Colors.white, fontSize: 16),
-decoration: const InputDecoration(
-hintText: 'ابحث في الملاحظات...',
-hintStyle: TextStyle(color: Colors.grey),
+decoration: InputDecoration(
+hintText: AppTranslations.tr('search_notes'),
+hintStyle: const TextStyle(color: Colors.grey),
 border: InputBorder.none,
 ),
 onChanged: (value) {
@@ -64,15 +191,14 @@ _searchQuery = value.toLowerCase();
 });
 },
 )
-: const Text(
-'خزنة الملاحظات المشفرة',
-style: TextStyle(color: Colors.white, fontSize: 18),
+: Text(
+AppTranslations.tr('vault_title'),
+style: const TextStyle(color: Colors.white, fontSize: 18),
 ),
 backgroundColor: const Color(0xFF1E1E1E),
 automaticallyImplyLeading: false,
 elevation: 0,
 actions: [
-// زر البحث / الإغلاق
 IconButton(
 icon: Icon(_isSearching ? Icons.close : Icons.search, color: Colors.tealAccent),
 onPressed: () {
@@ -85,8 +211,7 @@ _searchController.clear();
 });
 },
 ),
-
-// زر الإعدادات (مستقل وبجانب زر البحث)
+if (!widget.isDecoy)
 IconButton(
 icon: const Icon(Icons.settings, color: Colors.tealAccent),
 onPressed: () {
@@ -102,94 +227,77 @@ body: ValueListenableBuilder(
 valueListenable: notesBox.listenable(),
 builder: (context, Box box, _) {
 if (box.isEmpty) {
-return const Center(
+return Center(
 child: Text(
-'لا توجد ملاحظات حتى الآن.\nاضغط على زر (+) لإضافة ملاحظة جديدة.',
+AppTranslations.tr('no_notes'),
 textAlign: TextAlign.center,
-style: TextStyle(color: Colors.grey, fontSize: 16),
+style: const TextStyle(color: Colors.grey, fontSize: 16),
 ),
 );
 }
 
-// فلترة الملاحظات بناءً على نص البحث
-final allKeys = box.keys.toList();
-final filteredKeys = allKeys.where((key) {
-final noteData = box.get(key);
-String title = 'ملاحظة سرية';
-String content = '';
-if (noteData is Map) {
-  title = noteData['title'] ?? 'بدون عنوان';
-  content = noteData['content'] ?? '';
-} else {
-  content = noteData.toString();
+return FutureBuilder<List<Map<String, dynamic>>>(
+future: _getDecryptedNotes(box),
+builder: (context, snapshot) {
+if (!snapshot.hasData) {
+return const Center(
+child: CircularProgressIndicator(color: Colors.tealAccent),
+);
 }
 
-return title.toLowerCase().contains(_searchQuery) ||
-    content.toLowerCase().contains(_searchQuery);
-}).toList();
+final notes = snapshot.data!;
 
-  if (filteredKeys.isEmpty) {
-    return const Center(
-      child: Text(
-        'لا توجد نتائج مطابقة لبحثك.',
-        style: TextStyle(color: Colors.grey, fontSize: 16),
-      ),
-    );
-  }
+if (notes.isEmpty) {
+return Center(
+child: Text(
+AppTranslations.tr('no_search_results'),
+style: const TextStyle(color: Colors.grey, fontSize: 16),
+),
+);
+}
 
-  return ListView.builder(
-    itemCount: filteredKeys.length,
-    padding: const EdgeInsets.all(16),
-    itemBuilder: (context, index) {
-      final key = filteredKeys[index];
-      final noteData = box.get(key);
-      // الحصول على الفهرس الحقيقي للحذف الصحيح من الصندوق
-      final realIndex = box.keys.toList().indexOf(key);
-
-      String title = 'ملاحظة سرية';
-      String content = '';
-
-      if (noteData is Map) {
-        title = noteData['title'] ?? 'بدون عنوان';
-        content = noteData['content'] ?? '';
-      } else {
-        content = noteData.toString();
-      }
-
-      return Card(
-        color: const Color(0xFF1E1E1E),
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: Colors.white12),
-        ),
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          title: Text(
-            title,
-            style: const TextStyle(
-              color: Colors.tealAccent,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 6.0),
-            child: Text(
-              content,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white70, fontSize: 14),
-            ),
-          ),
-          trailing: IconButton(
-            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-            onPressed: () => _deleteNote(realIndex),
-          ),
-        ),
-      );
-    },
-  );
+return ListView.builder(
+itemCount: notes.length,
+padding: const EdgeInsets.all(16),
+itemBuilder: (context, index) {
+final note = notes[index];
+return Card(
+color: const Color(0xFF1E1E1E),
+margin: const EdgeInsets.symmetric(vertical: 8),
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(12),
+side: const BorderSide(color: Colors.white12),
+),
+child: ListTile(
+onTap: () => _showNoteDetails(note['title'], note['content']),
+contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+title: Text(
+note['title'],
+style: const TextStyle(
+color: Colors.tealAccent,
+fontWeight: FontWeight.bold,
+fontSize: 16,
+),
+),
+subtitle: Padding(
+padding: const EdgeInsets.only(top: 6.0),
+child: Text(
+note['content'],
+maxLines: 2,
+overflow: TextOverflow.ellipsis,
+style: const TextStyle(color: Colors.white70, fontSize: 14),
+),
+),
+trailing: IconButton(
+  icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+  onPressed: () => _deleteNote(note['realIndex']),
+),
+),
+);
+},
+);
+},
+);
 },
 ),
   floatingActionButton: FloatingActionButton(
@@ -198,11 +306,12 @@ return title.toLowerCase().contains(_searchQuery) ||
     onPressed: () {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => const AddNoteScreen()),
+        MaterialPageRoute(
+          builder: (context) => AddNoteScreen(isDecoy: widget.isDecoy),
+        ),
       );
     },
   ),
-),
 );
 }
 }
