@@ -2,17 +2,34 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 class ClipboardService {
-  // نسخ النص ومسحه تلقائياً بعد 30 ثانية حمايةً للبيانات
-  static Future<void> copyAndSecure(String text, {int clearAfterSeconds = 30}) async {
-    await Clipboard.setData(ClipboardData(text: text));
+  static const _channel = MethodChannel('com.example.secure_notes/clipboard');
+  static Timer? _clearTimer;
+  static bool _hasSensitiveData = false;
 
-    // مؤقت لمسح الحافظة بعد انقضاء الوقت المحدد
-    Timer(Duration(seconds: clearAfterSeconds), () async {
-      ClipboardData? currentData = await Clipboard.getData(Clipboard.kTextPlain);
-      // مسح الحافظة فقط إذا كان النص المنسوخ هو نفس النص الحساس
-      if (currentData?.text == text) {
-        await Clipboard.setData(const ClipboardData(text: ''));
-      }
+  static Future<void> copyAndSecure(String text, {int clearAfterSeconds = 30}) async {
+    _clearTimer?.cancel();
+
+    await Clipboard.setData(ClipboardData(text: text));
+    _hasSensitiveData = true;
+
+    try {
+      await _channel.invokeMethod('scheduleClear', {'seconds': clearAfterSeconds});
+    } catch (_) {}
+
+    _clearTimer = Timer(Duration(seconds: clearAfterSeconds), () async {
+      await clearNow();
     });
+  }
+
+  static Future<void> clearNow() async {
+    _clearTimer?.cancel();
+    if (_hasSensitiveData) {
+      try {
+        await _channel.invokeMethod('clearNow');
+      } catch (_) {}
+      await Clipboard.setData(const ClipboardData(text: ' '));
+      await Clipboard.setData(const ClipboardData(text: ''));
+      _hasSensitiveData = false;
+    }
   }
 }

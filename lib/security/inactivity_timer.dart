@@ -1,55 +1,81 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class InactivityTimer extends StatefulWidget {
   final Widget child;
-  final int timeoutSeconds; // مدة الخمول بالثواني (مثلاً 60 ثانية)
-  final VoidCallback onTimeout; // الدالة التي ستعمل عند انتهاء الوقت (قفل التطبيق)
+  final int timeoutSeconds;
+  final VoidCallback onTimeout;
 
   const InactivityTimer({
     super.key,
     required this.child,
-    this.timeoutSeconds = 10,
+    this.timeoutSeconds = 60,
     required this.onTimeout,
   });
+
+  static VoidCallback? onExternalReset;
+
+  static void reset() {
+    _InactivityTimerState._activeInstance?._resetTimer();
+    onExternalReset?.call();
+  }
 
   @override
   State<InactivityTimer> createState() => _InactivityTimerState();
 }
 
 class _InactivityTimerState extends State<InactivityTimer> {
+  static _InactivityTimerState? _activeInstance;
   Timer? _timer;
 
-  // إعادة ضبط المؤقت عند أي تفاعل حقيقي للمستخدم
   void _resetTimer() {
     _timer?.cancel();
+    InactivityTimer.onExternalReset?.call();
     _timer = Timer(Duration(seconds: widget.timeoutSeconds), () {
-      // التأكد من أن الـ Widget لا يزال موجوداً في الشجرة قبل تنفيذ الحدث
       if (mounted) {
         widget.onTimeout();
       }
     });
   }
 
+  bool _onHardwareKey(KeyEvent event) {
+    _resetTimer();
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
+    _activeInstance = this;
+    HardwareKeyboard.instance.addHandler(_onHardwareKey);
     _resetTimer();
   }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
     _timer?.cancel();
+    if (_activeInstance == this) {
+      _activeInstance = null;
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // نستخدم Listener لمراقبة النقر أو اللمس أو إشارات الإدخال دون إهدار للأداء
-    return Listener(
-      onPointerDown: (_) => _resetTimer(), // عند النقر أو اللمس
-      onPointerSignal: (_) => _resetTimer(), // عند حركة عجلة الماوس أو الإشارات
-      child: widget.child,
+    return NotificationListener<ScrollNotification>(
+      onNotification: (_) {
+        _resetTimer();
+        return false;
+      },
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => _resetTimer(),
+        onPointerMove: (_) => _resetTimer(),
+        onPointerSignal: (_) => _resetTimer(),
+        child: widget.child,
+      ),
     );
   }
 }

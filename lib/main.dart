@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'security/crypto_helper.dart';
 import 'screens/lock_screen.dart';
+import 'security/inactivity_timer.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -42,12 +43,13 @@ class SecureNotesApp extends StatefulWidget {
 class _SecureNotesAppState extends State<SecureNotesApp> with WidgetsBindingObserver {
   bool _isPrivacyShieldVisible = false;
   Timer? _inactivityTimer;
-  final int _timeoutSeconds = 15; // القفل التلقائي بعد 15 ثانية خمول
+  final int _timeoutSeconds = 60; // القفل التلقائي بعد 15 ثانية خمول
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    InactivityTimer.onExternalReset = _resetInactivityTimer;
     _resetInactivityTimer();
   }
 

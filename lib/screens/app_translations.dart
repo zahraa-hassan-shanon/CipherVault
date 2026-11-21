@@ -21,6 +21,25 @@ class AppTranslations {
         'bio_reason': 'يرجى تأكيد هويتك لتفعيل الدخول بالبصمة',
         'lang_changed': 'تم تغيير لغة التطبيق إلى العربية',
 
+        // قسم النسخ الاحتياطي والاستعادة
+        'backup_section': 'النسخ الاحتياطي والاستعادة',
+        'export_backup': 'تصدير نسخة احتياطية مشفّرة',
+        'export_backup_sub': 'تشفير الملاحظات ونسخها لحفظها خارج الهاتف',
+        'restore_backup': 'استعادة من نسخة احتياطية',
+        'restore_backup_sub': 'استرجاع ملاحظاتك بعد المسح أو تغيير الهاتف',
+        'export_dialog_title': 'تصدير نسخة احتياطية مشفّرة',
+        'export_dialog_desc': 'أدخل كلمة مرور لحماية النسخة. ستحتاجها لاسترجاع ملاحظاتك لاحقاً:',
+        'backup_pass_hint': 'كلمة مرور النسخة الاحتياطية',
+        'cancel': 'إلغاء',
+        'encrypt_copy': 'تشفير ونسخ',
+        'pass_min_4': 'اكتب كلمة مرور من 4 أحرف على الأقل',
+        'backup_copied_msg': 'تم تشفير ونسخ النسخة الاحتياطية! احفظها في مكان آمن 🔒',
+        'export_error': 'حدث خطأ أثناء التصدير',
+        'restore_dialog_title': 'استعادة نسخة احتياطية',
+        'paste_backup_hint': 'الصق كود النسخة الاحتياطية هنا (VAULT_BACKUP::...)',
+        'restore_now': 'استرجاع الآن',
+        'restore_failed': 'فشل الاسترجاع: تأكد من صحة الكود وكلمة المرور',
+
         // شاشة الملاحظات (NotesScreen)
         'vault_title': 'خزنة الملاحظات المشفرة',
         'search_notes': 'ابحث في الملاحظات...',
@@ -74,6 +93,25 @@ class AppTranslations {
         'bio_not_supported': 'Sorry, your device does not support biometrics',
         'bio_reason': 'Please authenticate to enable biometric login',
         'lang_changed': 'App language changed to English',
+
+        // Backup & Restore Section
+        'backup_section': 'Backup & Restore',
+        'export_backup': 'Export Encrypted Backup',
+        'export_backup_sub': 'Encrypt and copy notes to save outside the device',
+        'restore_backup': 'Restore from Backup',
+        'restore_backup_sub': 'Recover your notes after wipe or device change',
+        'export_dialog_title': 'Export Encrypted Backup',
+        'export_dialog_desc': 'Enter a password to protect the backup. You will need it to restore later:',
+        'backup_pass_hint': 'Backup Password',
+        'cancel': 'Cancel',
+        'encrypt_copy': 'Encrypt & Copy',
+        'pass_min_4': 'Enter a password of at least 4 characters',
+        'backup_copied_msg': 'Backup encrypted & copied! Save it in a safe place 🔒',
+        'export_error': 'Error occurred while exporting',
+        'restore_dialog_title': 'Restore Backup',
+        'paste_backup_hint': 'Paste backup code here (VAULT_BACKUP::...)',
+        'restore_now': 'Restore Now',
+        'restore_failed': 'Restore failed: Check backup code and password',
 
         // Notes Screen
         'vault_title': 'Encrypted Notes Vault',

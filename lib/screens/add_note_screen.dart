@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../security/crypto_helper.dart';
 import 'app_translations.dart';
+import '../security/inactivity_timer.dart';
 
 class AddNoteScreen extends StatefulWidget {
   final bool isDecoy;
@@ -74,6 +75,7 @@ class _AddNoteScreenState extends State<AddNoteScreen> {
           children: [
             TextField(
               controller: _titleController,
+              onChanged: (_) => InactivityTimer.reset(), // تحديث المؤقت عند كتابة العنوان
               style: const TextStyle(color: Colors.white, fontSize: 16),
               decoration: InputDecoration(
                 labelText: AppTranslations.tr('note_title_label'),
@@ -95,6 +97,7 @@ class _AddNoteScreenState extends State<AddNoteScreen> {
             Expanded(
               child: TextField(
                 controller: _contentController,
+                onChanged: (_) => InactivityTimer.reset(), // تحديث المؤقت عند كتابة المحتوى
                 maxLines: null,
                 expands: true,
                 textAlignVertical: TextAlignVertical.top,

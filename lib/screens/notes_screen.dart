@@ -214,11 +214,16 @@ _searchController.clear();
 if (!widget.isDecoy)
 IconButton(
 icon: const Icon(Icons.settings, color: Colors.tealAccent),
-onPressed: () {
-Navigator.push(
+onPressed: () async{
+  await Navigator.push(
 context,
 MaterialPageRoute(builder: (context) => const SettingsScreen()),
 );
+  if (mounted){
+    setState(() {
+
+    });
+  }
 },
 ),
 ],
