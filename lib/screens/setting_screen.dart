@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -17,20 +18,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
 final LocalAuthentication auth = LocalAuthentication();
 final List<String> _supportedLanguages = ['العربية', 'English'];
 
+// ألوان الهوية البصرية الموحدة للتطبيق
+static const Color _bgColor = Color(0xFF0E1311);
+static const Color _cardColor = Color(0xFF1A221F);
+static const Color _accentColor = Color(0xFF4ADE80);
+
 Future<void> _toggleBiometric(bool value) async {
 try {
 bool didAuthenticate = false;
 
 if (value) {
 final bool canAuthenticateWithBiometrics = await auth.canCheckBiometrics;
-final bool canAuthenticate = canAuthenticateWithBiometrics || await auth.isDeviceSupported();
+final bool canAuthenticate =
+canAuthenticateWithBiometrics || await auth.isDeviceSupported();
 
 if (!canAuthenticate) {
 if (!mounted) return;
 ScaffoldMessenger.of(context).showSnackBar(
 SnackBar(
 content: Text(AppTranslations.tr('bio_not_supported')),
-backgroundColor: Colors.redAccent,
+backgroundColor: const Color(0xFFEF4444),
+behavior: SnackBarBehavior.floating,
 ),
 );
 return;
@@ -55,7 +63,8 @@ value
 ? AppTranslations.tr('bio_enabled_msg')
     : AppTranslations.tr('bio_disabled_msg'),
 ),
-backgroundColor: Colors.teal,
+backgroundColor: const Color(0xFF15803D),
+behavior: SnackBarBehavior.floating,
 ),
 );
 }
@@ -72,7 +81,8 @@ if (!mounted) return;
 ScaffoldMessenger.of(context).showSnackBar(
 SnackBar(
 content: Text(AppTranslations.tr('lang_changed')),
-backgroundColor: Colors.teal,
+backgroundColor: const Color(0xFF15803D),
+behavior: SnackBarBehavior.floating,
 ),
 );
 }
@@ -83,29 +93,54 @@ final passController = TextEditingController();
 showDialog(
 context: context,
 builder: (ctx) => AlertDialog(
-backgroundColor: const Color(0xFF1E1E1E),
-title: Text(
+backgroundColor: _cardColor,
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(20),
+side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+),
+title: Row(
+children: [
+const Icon(Icons.cloud_upload_outlined, color: _accentColor),
+const SizedBox(width: 10),
+Expanded(
+child: Text(
 AppTranslations.tr('export_dialog_title'),
-style: const TextStyle(color: Colors.white, fontSize: 18),
+style: const TextStyle(
+color: Colors.white,
+fontSize: 18,
+fontWeight: FontWeight.bold,
+),
+),
+),
+],
 ),
 content: Column(
 mainAxisSize: MainAxisSize.min,
+crossAxisAlignment: CrossAxisAlignment.start,
 children: [
 Text(
 AppTranslations.tr('export_dialog_desc'),
-style: const TextStyle(color: Colors.grey, fontSize: 13),
+style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
 ),
-const SizedBox(height: 12),
+const SizedBox(height: 14),
 TextField(
 controller: passController,
 obscureText: true,
 style: const TextStyle(color: Colors.white),
 decoration: InputDecoration(
 hintText: AppTranslations.tr('backup_pass_hint'),
-hintStyle: const TextStyle(color: Colors.grey),
+hintStyle: TextStyle(color: Colors.grey.shade600),
 filled: true,
-fillColor: const Color(0xFF121212),
-border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+fillColor: _bgColor,
+enabledBorder: OutlineInputBorder(
+borderRadius: BorderRadius.circular(12),
+borderSide:
+BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+),
+focusedBorder: OutlineInputBorder(
+borderRadius: BorderRadius.circular(12),
+borderSide: const BorderSide(color: _accentColor),
+),
 ),
 ),
 ],
@@ -113,42 +148,58 @@ border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
 actions: [
 TextButton(
 onPressed: () => Navigator.pop(ctx),
-child: Text(AppTranslations.tr('cancel')),
+child: Text(
+AppTranslations.tr('cancel'),
+style: TextStyle(color: Colors.grey.shade400),
+),
 ),
 ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: Colors.teal),
+style: ElevatedButton.styleFrom(
+backgroundColor: _accentColor,
+foregroundColor: Colors.black,
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(10),
+),
+),
 onPressed: () async {
+final messenger = ScaffoldMessenger.of(context);
+final dialogNav = Navigator.of(ctx);
+
 if (passController.text.trim().length < 4) {
-ScaffoldMessenger.of(context).showSnackBar(
-SnackBar(content: Text(AppTranslations.tr('pass_min_4'))),
+messenger.showSnackBar(
+SnackBar(
+content: Text(AppTranslations.tr('pass_min_4')),
+behavior: SnackBarBehavior.floating,
+),
 );
 return;
 }
 try {
-final backupCode = await BackupService.createEncryptedBackup(passController.text.trim());
+final backupCode = await BackupService.createEncryptedBackup(
+passController.text.trim());
 await Clipboard.setData(ClipboardData(text: backupCode));
-if (!mounted) return;
-Navigator.pop(ctx);
-ScaffoldMessenger.of(context).showSnackBar(
+dialogNav.pop();
+messenger.showSnackBar(
 SnackBar(
 content: Text(AppTranslations.tr('backup_copied_msg')),
-backgroundColor: Colors.teal,
+backgroundColor: const Color(0xFF15803D),
+behavior: SnackBarBehavior.floating,
 duration: const Duration(seconds: 5),
 ),
 );
 } catch (e) {
-if (!mounted) return;
-ScaffoldMessenger.of(context).showSnackBar(
+messenger.showSnackBar(
 SnackBar(
 content: Text(AppTranslations.tr('export_error')),
-backgroundColor: Colors.redAccent,
+backgroundColor: const Color(0xFFEF4444),
+behavior: SnackBarBehavior.floating,
 ),
 );
 }
 },
 child: Text(
 AppTranslations.tr('encrypt_copy'),
-style: const TextStyle(color: Colors.white),
+style: const TextStyle(fontWeight: FontWeight.bold),
 ),
 ),
 ],
@@ -162,10 +213,26 @@ final passController = TextEditingController();
 showDialog(
 context: context,
 builder: (ctx) => AlertDialog(
-backgroundColor: const Color(0xFF1E1E1E),
-title: Text(
+backgroundColor: _cardColor,
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(20),
+side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+),
+title: Row(
+children: [
+const Icon(Icons.restore_rounded, color: _accentColor),
+const SizedBox(width: 10),
+Expanded(
+child: Text(
 AppTranslations.tr('restore_dialog_title'),
-style: const TextStyle(color: Colors.white, fontSize: 18),
+style: const TextStyle(
+color: Colors.white,
+fontSize: 18,
+fontWeight: FontWeight.bold,
+),
+),
+),
+],
 ),
 content: Column(
 mainAxisSize: MainAxisSize.min,
@@ -176,10 +243,18 @@ maxLines: 3,
 style: const TextStyle(color: Colors.white, fontSize: 12),
 decoration: InputDecoration(
 hintText: AppTranslations.tr('paste_backup_hint'),
-hintStyle: const TextStyle(color: Colors.grey),
+hintStyle: TextStyle(color: Colors.grey.shade600),
 filled: true,
-fillColor: const Color(0xFF121212),
-border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+fillColor: _bgColor,
+enabledBorder: OutlineInputBorder(
+borderRadius: BorderRadius.circular(12),
+borderSide:
+BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+),
+focusedBorder: OutlineInputBorder(
+borderRadius: BorderRadius.circular(12),
+borderSide: const BorderSide(color: _accentColor),
+),
 ),
 ),
 const SizedBox(height: 12),
@@ -189,218 +264,324 @@ obscureText: true,
 style: const TextStyle(color: Colors.white),
 decoration: InputDecoration(
 hintText: AppTranslations.tr('backup_pass_hint'),
-hintStyle: const TextStyle(color: Colors.grey),
+hintStyle: TextStyle(color: Colors.grey.shade600),
 filled: true,
-fillColor: const Color(0xFF121212),
-border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+fillColor: _bgColor,
+enabledBorder: OutlineInputBorder(
+borderRadius: BorderRadius.circular(12),
+borderSide:
+BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+),
+focusedBorder: OutlineInputBorder(
+borderRadius: BorderRadius.circular(12),
+borderSide: const BorderSide(color: _accentColor),
 ),
 ),
+),
+
 ],
 ),
 actions: [
 TextButton(
 onPressed: () => Navigator.pop(ctx),
-child: Text(AppTranslations.tr('cancel')),
+child: Text(
+AppTranslations.tr('cancel'),
+style: TextStyle(color: Colors.grey.shade400),
+),
 ),
 ElevatedButton(
-style: ElevatedButton.styleFrom(backgroundColor: Colors.teal),
+style: ElevatedButton.styleFrom(
+backgroundColor: _accentColor,
+foregroundColor: Colors.black,
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(10),
+),
+),
 onPressed: () async {
+final messenger = ScaffoldMessenger.of(context);
+final dialogNav = Navigator.of(ctx);
 try {
 final count = await BackupService.restoreEncryptedBackup(
 backupController.text,
 passController.text.trim(),
 );
-if (!mounted) return;
-Navigator.pop(ctx);
-final isAr = Hive.box('settings_box').get('app_language', defaultValue: 'العربية') == 'العربية';
-ScaffoldMessenger.of(context).showSnackBar(
+dialogNav.pop();
+final isAr = Hive.box('settings_box')
+    .get('app_language', defaultValue: 'العربية') ==
+'العربية';
+messenger.showSnackBar(
 SnackBar(
-content: Text(isAr ? 'تم استرجاع $count ملاحظة بنجاح!' : 'Successfully restored $count notes!'),
-backgroundColor: Colors.teal,
+content: Text(isAr
+? 'تم استرجاع $count ملاحظة بنجاح!'
+    : 'Successfully restored $count notes!'),
+backgroundColor: const Color(0xFF15803D),
+behavior: SnackBarBehavior.floating,
 ),
 );
 } catch (e) {
-if (!mounted) return;
-ScaffoldMessenger.of(context).showSnackBar(
+messenger.showSnackBar(
 SnackBar(
 content: Text(AppTranslations.tr('restore_failed')),
-backgroundColor: Colors.redAccent,
+backgroundColor: const Color(0xFFEF4444),
+behavior: SnackBarBehavior.floating,
 ),
 );
 }
 },
 child: Text(
 AppTranslations.tr('restore_now'),
-style: const TextStyle(color: Colors.white),
+style: const TextStyle(fontWeight: FontWeight.bold),
 ),
 ),
 ],
 ),
 );
 }
-
+Widget _buildSectionTitle(String title) {
+return Padding(
+padding: const EdgeInsets.only(bottom: 8, left: 4, right: 4),
+child: Text(
+title,
+style: TextStyle(
+color: Colors.grey.shade400,
+fontSize: 13,
+fontWeight: FontWeight.w600,
+letterSpacing: 0.4,
+),
+),
+);
+}
+Widget _buildIconBadge(IconData icon, Color color) {
+return Container(
+padding: const EdgeInsets.all(10),
+decoration: BoxDecoration(
+color: color.withValues(alpha: 0.12),
+borderRadius: BorderRadius.circular(12),
+),
+child: Icon(icon, color: color, size: 22),
+);
+}
+Widget _buildSettingCard({
+required IconData icon,
+required Color iconColor,
+required String title,
+String? subtitle,
+Widget? trailing,
+VoidCallback? onTap,
+}) {
+return Material(
+color: _cardColor,
+borderRadius: BorderRadius.circular(16),
+child: InkWell(
+borderRadius: BorderRadius.circular(16),
+onTap: onTap,
+child: Container(
+padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+decoration: BoxDecoration(
+borderRadius: BorderRadius.circular(16),
+border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+),
+child: Row(
+children: [
+_buildIconBadge(icon, iconColor),
+const SizedBox(width: 14),
+Expanded(
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Text(
+title,
+style: const TextStyle(
+color: Colors.white,
+fontSize: 15,
+fontWeight: FontWeight.w600,
+),
+),
+if (subtitle != null) ...[
+const SizedBox(height: 3),
+Text(
+subtitle,
+style: TextStyle(
+color: Colors.grey.shade400,
+fontSize: 12,
+),
+),
+],
+],
+),
+),
+if (trailing != null) trailing,
+],
+),
+),
+),
+);
+}
 @override
 Widget build(BuildContext context) {
 return ValueListenableBuilder(
 valueListenable: Hive.box('settings_box').listenable(),
 builder: (context, Box settingsBox, _) {
-final bool isBiometricEnabled = settingsBox.get('biometric_enabled', defaultValue: false);
-final String savedLang = settingsBox.get('app_language', defaultValue: 'العربية');
-final String selectedLanguage = _supportedLanguages.contains(savedLang) ? savedLang : 'العربية';
-
+final bool isBiometricEnabled =
+settingsBox.get('biometric_enabled', defaultValue: false);
+final String savedLang =
+settingsBox.get('app_language', defaultValue: 'العربية');
+final String selectedLanguage =
+_supportedLanguages.contains(savedLang) ? savedLang : 'العربية';
+final bool isAr = selectedLanguage == 'العربية';
 return Scaffold(
-backgroundColor: const Color(0xFF121212),
+backgroundColor: _bgColor,
 appBar: AppBar(
+backgroundColor: _bgColor,
+surfaceTintColor: Colors.transparent,
+elevation: 0,
+iconTheme: const IconThemeData(color: _accentColor),
 title: Text(
 AppTranslations.tr('title'),
-style: const TextStyle(color: Colors.white),
+style: const TextStyle(
+color: Colors.white,
+fontSize: 18,
+fontWeight: FontWeight.bold,
 ),
-backgroundColor: const Color(0xFF1E1E1E),
-iconTheme: const IconThemeData(color: Colors.tealAccent),
 ),
-body: ListView(
-padding: const EdgeInsets.all(16.0),
+),
+body: ScrollConfiguration(
+behavior: ScrollConfiguration.of(context).copyWith(
+dragDevices: {
+PointerDeviceKind.touch,
+PointerDeviceKind.mouse,
+PointerDeviceKind.trackpad,
+},
+),
+child: ListView(
+padding: const EdgeInsets.fromLTRB(20, 8, 20, 60),
 children: [
-Text(
-AppTranslations.tr('pin_settings'),
-style: const TextStyle(
-color: Colors.tealAccent,
-fontSize: 16,
-fontWeight: FontWeight.bold,
+Center(
+child: ConstrainedBox(
+constraints: const BoxConstraints(maxWidth: 650),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+// 1. قسم إعدادات الرمز السري
+_buildSectionTitle(AppTranslations.tr('pin_settings')),
+_buildSettingCard(
+icon: Icons.lock_outline_rounded,
+iconColor: _accentColor,
+title: AppTranslations.tr('change_real_pin'),
+trailing: Icon(
+Icons.arrow_forward_ios_rounded,
+color: Colors.grey.shade500,
+size: 16,
 ),
-),
-const SizedBox(height: 10),
-ListTile(
-tileColor: const Color(0xFF1E1E1E),
-shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-
-leading: const Icon(Icons.lock, color: Colors.tealAccent),
-title: Text(
-AppTranslations.tr('change_real_pin'),
-style: const TextStyle(color: Colors.white),
-),
-trailing: const Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
 onTap: () {
 Navigator.push(
 context,
-MaterialPageRoute(builder: (context) => const ChangePinScreen(isDecoyPin: false)),
+MaterialPageRoute(
+builder: (context) =>
+const ChangePinScreen(isDecoyPin: false),
+),
 );
 },
 ),
-const SizedBox(height: 10),
-ListTile(
-tileColor: const Color(0xFF1E1E1E),
-shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-leading: const Icon(Icons.security, color: Colors.orangeAccent),
-title: Text(
-AppTranslations.tr('change_decoy_pin'),
-style: const TextStyle(color: Colors.white),
+const SizedBox(height: 8),
+_buildSettingCard(
+icon: Icons.security_rounded,
+iconColor: Colors.orangeAccent,
+title: AppTranslations.tr('change_decoy_pin'),
+trailing: Icon(
+Icons.arrow_forward_ios_rounded,
+color: Colors.grey.shade500,
+size: 16,
 ),
-trailing: const Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
 onTap: () {
 Navigator.push(
 context,
-MaterialPageRoute(builder: (context) => const ChangePinScreen(isDecoyPin: true)),
+MaterialPageRoute(
+builder: (context) =>
+const ChangePinScreen(isDecoyPin: true),
+),
 );
 },
 ),
-const SizedBox(height: 25),
-Text(
-AppTranslations.tr('biometric'),
-style: const TextStyle(
-color: Colors.tealAccent,
-fontSize: 16,
-fontWeight: FontWeight.bold,
-),
-),
-const SizedBox(height: 10),
-SwitchListTile(
-tileColor: const Color(0xFF1E1E1E),
-shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-secondary: const Icon(Icons.fingerprint, color: Colors.tealAccent),
-title: Text(
-AppTranslations.tr('enable_biometric'),
-style: const TextStyle(color: Colors.white),
-),
+const SizedBox(height: 16),
+// 2. قسم البصمة
+_buildSectionTitle(AppTranslations.tr('biometric')),
+_buildSettingCard(
+icon: Icons.fingerprint_rounded,
+iconColor: _accentColor,
+title: isAr
+? 'فتح الخزنة بالبصمة أو الوجه'
+    : 'Unlock with Fingerprint or Face',
+trailing: Switch(
 value: isBiometricEnabled,
-activeThumbColor: Colors.tealAccent,
+activeThumbColor: _accentColor,
+activeTrackColor:
+_accentColor.withValues(alpha: 0.3),
 onChanged: _toggleBiometric,
 ),
-const SizedBox(height: 25),
-Text(
-AppTranslations.tr('app_language'),
-style: const TextStyle(
-color: Colors.tealAccent,
-fontSize: 16,
-fontWeight: FontWeight.bold,
 ),
-),
-const SizedBox(height: 10),
-Container(
-padding: const EdgeInsets.symmetric(horizontal: 16),
-decoration: BoxDecoration(
-color: const Color(0xFF1E1E1E),
-borderRadius: BorderRadius.circular(12),
-),
-child: DropdownButtonHideUnderline(
+const SizedBox(height: 16),
+// 3. قسم اللغة
+_buildSectionTitle(AppTranslations.tr('app_language')),
+_buildSettingCard(
+icon: Icons.language_rounded,
+iconColor: _accentColor,
+title: selectedLanguage,
+trailing: DropdownButtonHideUnderline(
 child: DropdownButton(
-isExpanded: true,
 value: selectedLanguage,
-dropdownColor: const Color(0xFF1E1E1E),
-icon: const Icon(Icons.arrow_drop_down, color: Colors.tealAccent),
-items: _supportedLanguages.map((String value) {
+dropdownColor: _cardColor,
+icon: const Icon(
+Icons.keyboard_arrow_down_rounded,
+color: _accentColor,
+),
+style: const TextStyle(
+color: Colors.white,
+fontSize: 14,
+fontWeight: FontWeight.w500,
+),
+items: _supportedLanguages.map((String lang) {
 return DropdownMenuItem(
-value: value,
-child: Text(value, style: const TextStyle(color: Colors.white)),
+value: lang,
+child: Text(lang),
 );
 }).toList(),
 onChanged: _changeLanguage,
 ),
 ),
 ),
-const SizedBox(height: 25),
-Text(
-AppTranslations.tr('backup_section'),
-style: const TextStyle(
-color: Colors.tealAccent,
-fontSize: 16,
-fontWeight: FontWeight.bold,
+const SizedBox(height: 16),
+// 4. قسم النسخ الاحتياطي والاستعادة
+_buildSectionTitle(
+isAr
+? 'النسخ الاحتياطي والاستعادة'
+    : 'Backup & Restore',
 ),
-),
-const SizedBox(height: 10),
-ListTile(
-tileColor: const Color(0xFF1E1E1E),
-shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-leading: const Icon(Icons.cloud_upload_outlined, color: Colors.tealAccent),
-title: Text(
-AppTranslations.tr('export_backup'),
-style: const TextStyle(color: Colors.white),
-),
-subtitle: Text(
-AppTranslations.tr('export_backup_sub'),
-style: const TextStyle(color: Colors.grey, fontSize: 12),
-),
+_buildSettingCard(
+icon: Icons.cloud_upload_outlined,
+iconColor: _accentColor,
+title: AppTranslations.tr('export_backup'),
+subtitle: AppTranslations.tr('export_backup_sub'),
 onTap: _showExportBackupDialog,
 ),
-const SizedBox(height: 10),
-ListTile(
-tileColor: const Color(0xFF1E1E1E),
-shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-leading: const Icon(Icons.restore_page_outlined, color: Colors.amberAccent),
-title: Text(
-AppTranslations.tr('restore_backup'),
-style: const TextStyle(color: Colors.white),
-),
-subtitle: Text(
-AppTranslations.tr('restore_backup_sub'),
-style: const TextStyle(color: Colors.grey, fontSize: 12),
-),
+const SizedBox(height: 8),
+_buildSettingCard(
+icon: Icons.restore_rounded,
+iconColor: Colors.tealAccent,
+title: AppTranslations.tr('restore_backup'),
+subtitle: AppTranslations.tr('restore_backup_sub'),
 onTap: _showRestoreBackupDialog,
 ),
 ],
+),
+),
+),
+],
+),
 ),
 );
 },
 );
 }
 }
+

@@ -7,11 +7,11 @@ import 'setting_screen.dart';
 import 'app_translations.dart';
 
 class NotesScreen extends StatefulWidget {
-  final bool isDecoy;
-  const NotesScreen({super.key, this.isDecoy = false});
+final bool isDecoy;
+const NotesScreen({super.key, this.isDecoy = false});
 
-  @override
-  State<NotesScreen> createState() => _NotesScreenState();
+@override
+State<NotesScreen> createState() => _NotesScreenState();
 }
 
 class _NotesScreenState extends State<NotesScreen> {
@@ -19,6 +19,11 @@ late Box notesBox;
 String _searchQuery = '';
 bool _isSearching = false;
 final TextEditingController _searchController = TextEditingController();
+
+// ألوان التصميم الموحدة مع شاشة القفل
+static const Color _bgColor = Color(0xFF0E1311);
+static const Color _cardColor = Color(0xFF1A221F);
+static const Color _accentColor = Color(0xFF4ADE80);
 
 @override
 void initState() {
@@ -42,9 +47,9 @@ void _showNoteDetails(String title, String content) {
 showModalBottomSheet(
 context: context,
 isScrollControlled: true,
-backgroundColor: const Color(0xFF1E1E1E),
+backgroundColor: _cardColor,
 shape: const RoundedRectangleBorder(
-borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
 ),
 builder: (context) => Padding(
 padding: const EdgeInsets.all(24.0),
@@ -52,6 +57,17 @@ child: Column(
 mainAxisSize: MainAxisSize.min,
 crossAxisAlignment: CrossAxisAlignment.start,
 children: [
+Center(
+child: Container(
+width: 40,
+height: 4,
+margin: const EdgeInsets.only(bottom: 16),
+decoration: BoxDecoration(
+color: Colors.white24,
+borderRadius: BorderRadius.circular(10),
+),
+),
+),
 Row(
 mainAxisAlignment: MainAxisAlignment.spaceBetween,
 children: [
@@ -59,7 +75,7 @@ Expanded(
 child: Text(
 title,
 style: const TextStyle(
-color: Colors.tealAccent,
+color: _accentColor,
 fontSize: 20,
 fontWeight: FontWeight.bold,
 ),
@@ -71,7 +87,7 @@ onPressed: () => Navigator.pop(context),
 ),
 ],
 ),
-const Divider(color: Colors.white24),
+const Divider(color: Colors.white12),
 const SizedBox(height: 12),
 ConstrainedBox(
 constraints: BoxConstraints(
@@ -83,7 +99,7 @@ content,
 style: const TextStyle(
 color: Colors.white,
 fontSize: 16,
-height: 1.5,
+height: 1.6,
 ),
 ),
 ),
@@ -91,16 +107,18 @@ height: 1.5,
 const SizedBox(height: 24),
 SizedBox(
 width: double.infinity,
-height: 48,
+height: 50,
 child: ElevatedButton.icon(
 onPressed: () async {
+final messenger = ScaffoldMessenger.of(context);
+final navigator = Navigator.of(context);
 await ClipboardService.copyAndSecure(content);
-if (!context.mounted) return;
-Navigator.pop(context);
-ScaffoldMessenger.of(this.context).showSnackBar(
+navigator.pop();
+messenger.showSnackBar(
 SnackBar(
 content: Text(AppTranslations.tr('copied_secure_msg')),
-backgroundColor: Colors.teal,
+backgroundColor: const Color(0xFF15803D),
+behavior: SnackBarBehavior.floating,
 ),
 );
 },
@@ -110,12 +128,13 @@ AppTranslations.tr('copy_secure_btn'),
 style: const TextStyle(
 color: Colors.black,
 fontWeight: FontWeight.bold,
+fontSize: 15,
 ),
 ),
 style: ElevatedButton.styleFrom(
-backgroundColor: Colors.tealAccent,
+backgroundColor: _accentColor,
 shape: RoundedRectangleBorder(
-borderRadius: BorderRadius.circular(12),
+borderRadius: BorderRadius.circular(14),
 ),
 ),
 ),
@@ -173,34 +192,54 @@ return decryptedList;
 @override
 Widget build(BuildContext context) {
 return Scaffold(
-backgroundColor: const Color(0xFF121212),
+backgroundColor: _bgColor,
 appBar: AppBar(
+backgroundColor: _bgColor,
+surfaceTintColor: Colors.transparent,
+automaticallyImplyLeading: false,
+elevation: 0,
 title: _isSearching
-? TextField(
+? Container(
+height: 42,
+padding: const EdgeInsets.symmetric(horizontal: 14),
+decoration: BoxDecoration(
+color: _cardColor,
+borderRadius: BorderRadius.circular(12),
+border: Border.all(
+color: _accentColor.withValues(alpha: 0.3),
+),
+),
+child: TextField(
 controller: _searchController,
 autofocus: true,
-style: const TextStyle(color: Colors.white, fontSize: 16),
+style: const TextStyle(color: Colors.white, fontSize: 15),
 decoration: InputDecoration(
 hintText: AppTranslations.tr('search_notes'),
-hintStyle: const TextStyle(color: Colors.grey),
+hintStyle: TextStyle(color: Colors.grey.shade500),
 border: InputBorder.none,
+icon: const Icon(Icons.search, color: _accentColor, size: 20),
 ),
 onChanged: (value) {
 setState(() {
 _searchQuery = value.toLowerCase();
 });
 },
-)
-: Text(
-AppTranslations.tr('vault_title'),
-style: const TextStyle(color: Colors.white, fontSize: 18),
 ),
-backgroundColor: const Color(0xFF1E1E1E),
-automaticallyImplyLeading: false,
-elevation: 0,
+)
+    : Text(
+AppTranslations.tr('vault_title'),
+style: const TextStyle(
+color: Colors.white,
+fontSize: 20,
+fontWeight: FontWeight.bold,
+),
+),
 actions: [
 IconButton(
-icon: Icon(_isSearching ? Icons.close : Icons.search, color: Colors.tealAccent),
+icon: Icon(
+_isSearching ? Icons.close : Icons.search,
+color: _accentColor,
+),
 onPressed: () {
 setState(() {
 _isSearching = !_isSearching;
@@ -213,32 +252,26 @@ _searchController.clear();
 ),
 if (!widget.isDecoy)
 IconButton(
-icon: const Icon(Icons.settings, color: Colors.tealAccent),
-onPressed: () async{
-  await Navigator.push(
+icon: const Icon(Icons.settings_outlined, color: _accentColor),
+onPressed: () async {
+await Navigator.push(
 context,
-MaterialPageRoute(builder: (context) => const SettingsScreen()),
+MaterialPageRoute(
+builder: (context) => const SettingsScreen()),
 );
-  if (mounted){
-    setState(() {
-
-    });
-  }
+if (mounted) {
+setState(() {});
+}
 },
 ),
+const SizedBox(width: 4),
 ],
 ),
 body: ValueListenableBuilder(
 valueListenable: notesBox.listenable(),
 builder: (context, Box box, _) {
 if (box.isEmpty) {
-return Center(
-child: Text(
-AppTranslations.tr('no_notes'),
-textAlign: TextAlign.center,
-style: const TextStyle(color: Colors.grey, fontSize: 16),
-),
-);
+return _buildEmptyState();
 }
 
 return FutureBuilder<List<Map<String, dynamic>>>(
@@ -246,7 +279,7 @@ future: _getDecryptedNotes(box),
 builder: (context, snapshot) {
 if (!snapshot.hasData) {
 return const Center(
-child: CircularProgressIndicator(color: Colors.tealAccent),
+child: CircularProgressIndicator(color: _accentColor),
 );
 }
 
@@ -256,67 +289,226 @@ if (notes.isEmpty) {
 return Center(
 child: Text(
 AppTranslations.tr('no_search_results'),
-style: const TextStyle(color: Colors.grey, fontSize: 16),
+style: TextStyle(color: Colors.grey.shade400, fontSize: 16),
 ),
 );
 }
 
-return ListView.builder(
+return Center(
+child: ConstrainedBox(
+constraints: const BoxConstraints(maxWidth: 800),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+// شارة التشفير العلوية AES-256
+Padding(
+padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+child: Container(
+padding: const EdgeInsets.symmetric(
+horizontal: 10, vertical: 5),
+decoration: BoxDecoration(
+color: _cardColor,
+borderRadius: BorderRadius.circular(8),
+border: Border.all(
+color: _accentColor.withValues(alpha: 0.2),
+),
+),
+child: Row(
+mainAxisSize: MainAxisSize.min,
+children: [
+const Icon(Icons.lock,
+size: 13, color: _accentColor),
+const SizedBox(width: 6),
+Text(
+'AES-256 Encrypted',
+style: TextStyle(
+color: Colors.grey.shade300,
+fontSize: 11,
+fontWeight: FontWeight.w500,
+),
+),
+],
+),
+),
+),
+// شبكة بطاقات الملاحظات
+Expanded(
+child: GridView.builder(
+padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+gridDelegate:
+const SliverGridDelegateWithMaxCrossAxisExtent(
+maxCrossAxisExtent: 260,
+mainAxisSpacing: 12,
+crossAxisSpacing: 12,
+childAspectRatio: 1.05,
+),
 itemCount: notes.length,
-padding: const EdgeInsets.all(16),
 itemBuilder: (context, index) {
 final note = notes[index];
-return Card(
-color: const Color(0xFF1E1E1E),
-margin: const EdgeInsets.symmetric(vertical: 8),
-shape: RoundedRectangleBorder(
-borderRadius: BorderRadius.circular(12),
-side: const BorderSide(color: Colors.white12),
+return _buildNoteCard(note);
+},
 ),
-child: ListTile(
+),
+],
+),
+),
+);
+},
+);
+},
+),
+// زر الإضافة الأنيق بحواف ناعمة وأيقونة القلم
+floatingActionButton: Container(
+decoration: BoxDecoration(
+borderRadius: BorderRadius.circular(18),
+boxShadow: [
+BoxShadow(
+color: _accentColor.withValues(alpha: 0.12),
+blurRadius: 10,
+spreadRadius: 1,
+),
+],
+),
+child: FloatingActionButton(
+backgroundColor: _accentColor,
+foregroundColor: _bgColor,
+elevation: 0,
+shape: RoundedRectangleBorder(
+borderRadius: BorderRadius.circular(18),
+),
+child: const Icon(Icons.edit_note_rounded, size: 30),
+onPressed: () {
+Navigator.push(
+context,
+MaterialPageRoute(
+builder: (context) => AddNoteScreen(isDecoy: widget.isDecoy),
+),
+);
+},
+),
+),
+);
+}
+Widget _buildNoteCard(Map<String, dynamic> note) {
+return Material(
+color: _cardColor,
+borderRadius: BorderRadius.circular(18),
+child: InkWell(
+borderRadius: BorderRadius.circular(18),
 onTap: () => _showNoteDetails(note['title'], note['content']),
-contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-title: Text(
+child: Container(
+padding: const EdgeInsets.all(16),
+decoration: BoxDecoration(
+borderRadius: BorderRadius.circular(18),
+border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+),
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Row(
+crossAxisAlignment: CrossAxisAlignment.start,
+children: [
+Expanded(
+child: Text(
 note['title'],
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
 style: const TextStyle(
-color: Colors.tealAccent,
+color: Colors.white,
 fontWeight: FontWeight.bold,
 fontSize: 16,
 ),
 ),
-subtitle: Padding(
-padding: const EdgeInsets.only(top: 6.0),
+),
+InkWell(
+borderRadius: BorderRadius.circular(20),
+onTap: () => _deleteNote(note['realIndex']),
+child: Padding(
+padding: const EdgeInsets.all(2.0),
+child: Icon(
+Icons.delete_outline,
+size: 18,
+color: Colors.redAccent.withValues(alpha: 0.8),
+),
+),
+),
+],
+),
+const SizedBox(height: 10),
+Expanded(
 child: Text(
 note['content'],
-maxLines: 2,
+maxLines: 4,
 overflow: TextOverflow.ellipsis,
-style: const TextStyle(color: Colors.white70, fontSize: 14),
+style: TextStyle(
+color: Colors.grey.shade400,
+fontSize: 13,
+height: 1.45,
 ),
 ),
-trailing: IconButton(
-  icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-  onPressed: () => _deleteNote(note['realIndex']),
+),
+const SizedBox(height: 8),
+Row(
+children: [
+Icon(
+Icons.shield_outlined,
+size: 12,
+color: _accentColor.withValues(alpha: 0.8),
+),
+const SizedBox(width: 4),
+Text(
+'Encrypted',
+style: TextStyle(
+color: _accentColor.withValues(alpha: 0.85),
+fontSize: 11,
+fontWeight: FontWeight.w500,
+),
+),
+],
+),
+],
+),
 ),
 ),
 );
-},
-);
-},
-);
-},
+}
+Widget _buildEmptyState() {
+return Center(
+child: Padding(
+padding: const EdgeInsets.all(32.0),
+child: Column(
+mainAxisAlignment: MainAxisAlignment.center,
+children: [
+Container(
+width: 84,
+height: 84,
+decoration: BoxDecoration(
+shape: BoxShape.circle,
+color: _accentColor.withValues(alpha: 0.1),
+border: Border.all(
+color: _accentColor.withValues(alpha: 0.25),
 ),
-  floatingActionButton: FloatingActionButton(
-    backgroundColor: Colors.teal.shade700,
-    child: const Icon(Icons.add, color: Colors.white),
-    onPressed: () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => AddNoteScreen(isDecoy: widget.isDecoy),
-        ),
-      );
-    },
-  ),
+),
+child: const Icon(
+Icons.shield_outlined,
+size: 40,
+color: _accentColor,
+),
+),
+const SizedBox(height: 20),
+Text(
+AppTranslations.tr('no_notes'),
+textAlign: TextAlign.center,
+style: TextStyle(
+color: Colors.grey.shade300,
+fontSize: 16,
+height: 1.5,
+),
+),
+],
+),
+),
 );
 }
 }
+

@@ -43,7 +43,7 @@ class SecureNotesApp extends StatefulWidget {
 class _SecureNotesAppState extends State<SecureNotesApp> with WidgetsBindingObserver {
   bool _isPrivacyShieldVisible = false;
   Timer? _inactivityTimer;
-  final int _timeoutSeconds = 60; // القفل التلقائي بعد 15 ثانية خمول
+  final int _timeoutSeconds = 60; // القفل التلقائي بعد 60 ثانية خمول
 
   @override
   void initState() {

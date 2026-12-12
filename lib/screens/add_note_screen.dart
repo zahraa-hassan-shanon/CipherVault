@@ -15,6 +15,12 @@ class AddNoteScreen extends StatefulWidget {
 class _AddNoteScreenState extends State<AddNoteScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
+  bool _isSaving = false;
+
+  // ألوان التصميم الموحدة مع باقي التطبيق
+  static const Color _bgColor = Color(0xFF0E1311);
+  static const Color _cardColor = Color(0xFF1A221F);
+  static const Color _accentColor = Color(0xFF4ADE80);
 
   @override
   void dispose() {
@@ -23,16 +29,21 @@ class _AddNoteScreenState extends State<AddNoteScreen> {
     super.dispose();
   }
 
-  void _saveNote() async {
+  Future<void> _saveNote() async {
+    if (_isSaving) return;
+
     if (_contentController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppTranslations.tr('empty_note_warning')),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: const Color(0xFFEF4444),
+          behavior: SnackBarBehavior.floating,
         ),
       );
       return;
     }
+
+    setState(() => _isSaving = true);
 
     final boxName = widget.isDecoy ? 'decoy_notes' : 'secure_notes';
     final box = Hive.box(boxName);
@@ -59,87 +70,199 @@ class _AddNoteScreenState extends State<AddNoteScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: _bgColor,
       appBar: AppBar(
-        title: Text(
-          AppTranslations.tr('add_note_title'),
-          style: const TextStyle(color: Colors.white, fontSize: 18),
-        ),
-        backgroundColor: const Color(0xFF1E1E1E),
-        iconTheme: const IconThemeData(color: Colors.tealAccent),
+        backgroundColor: _bgColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
+        iconTheme: const IconThemeData(color: _accentColor),
+        title: Row(
           children: [
-            TextField(
-              controller: _titleController,
-              onChanged: (_) => InactivityTimer.reset(), // تحديث المؤقت عند كتابة العنوان
-              style: const TextStyle(color: Colors.white, fontSize: 16),
-              decoration: InputDecoration(
-                labelText: AppTranslations.tr('note_title_label'),
-                labelStyle: const TextStyle(color: Colors.grey),
-                prefixIcon: const Icon(Icons.title, color: Colors.tealAccent),
-                filled: true,
-                fillColor: const Color(0xFF1E1E1E),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Colors.white24),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Colors.tealAccent),
+            Flexible(
+              child: Text(
+                AppTranslations.tr('add_note_title'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: TextField(
-                controller: _contentController,
-                onChanged: (_) => InactivityTimer.reset(), // تحديث المؤقت عند كتابة المحتوى
-                maxLines: null,
-                expands: true,
-                textAlignVertical: TextAlignVertical.top,
-                style: const TextStyle(color: Colors.white, fontSize: 16),
-                decoration: InputDecoration(
-                  labelText: AppTranslations.tr('note_content_label'),
-                  labelStyle: const TextStyle(color: Colors.grey),
-                  alignLabelWithHint: true,
-                  filled: true,
-                  fillColor: const Color(0xFF1E1E1E),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white24),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.tealAccent),
-                  ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: _cardColor,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: _accentColor.withValues(alpha: 0.25),
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton.icon(
-                onPressed: _saveNote,
-                icon: const Icon(Icons.lock_rounded, color: Colors.white),
-                label: Text(
-                  AppTranslations.tr('save_encrypt_note'),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.teal.shade700,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.lock, size: 11, color: _accentColor),
+                  SizedBox(width: 4),
+                  Text(
+                    'AES-256',
+                    style: TextStyle(
+                      color: _accentColor,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ],
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: ElevatedButton.icon(
+              onPressed: _isSaving ? null : _saveNote,
+              icon: _isSaving
+                  ? const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.black,
+                ),
+              )
+                  : const Icon(Icons.check_rounded, size: 18, color: Colors.black),
+              label: Text(
+                AppTranslations.tr('save_encrypt_note'),
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _accentColor,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 750),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // بطاقة المحرر المتكاملة
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: _cardColor,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.06),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        // حقل العنوان بخط عريض وبدون حدود مزعجة
+                        TextField(
+                          controller: _titleController,
+                          onChanged: (_) => InactivityTimer.reset(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: AppTranslations.tr('note_title_label'),
+                            hintStyle: TextStyle(
+                              color: Colors.grey.shade500,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                        Divider(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          height: 24,
+                        ),
+                        // مساحة كتابة المحتوى
+                        Expanded(
+                          child: TextField(
+                            controller: _contentController,
+                            onChanged: (_) => InactivityTimer.reset(),
+                            maxLines: null,
+                            expands: true,
+                            textAlignVertical: TextAlignVertical.top,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              height: 1.6,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: AppTranslations.tr('note_content_label'),
+                              hintStyle: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 15,
+                              ),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // شريط التشفير السفلي
+                Center(
+                  child: Container(
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: _cardColor,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: _accentColor.withValues(alpha: 0.15),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.verified_user_outlined,
+                          size: 14,
+                          color: _accentColor,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'End-to-End Local Encryption Active',
+                          style: TextStyle(
+                            color: Colors.grey.shade400,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
